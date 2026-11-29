@@ -2,19 +2,7 @@
 
 Sistema de generación y optimización de roles de turnos de enfermería mediante algoritmos genéticos.
 
-Proyecto de la asignatura Inteligencia Artificial (aplicación de algoritmos genéticos).
-
-## Descripción
-
-TurnoGen genera el rol de turnos de un equipo de enfermería para un periodo configurable (14 días por defecto). Para cada enfermero y cada día decide:
-
-- **Turno:** mañana, tarde, noche o descanso.
-- **Servicio:** por ejemplo, Urgencias u Hospitalización.
-- **Horas extra:** de 0 a 4.
-
-Cada rol se evalúa con una función de aptitud que considera el cumplimiento de preferencias, la cobertura de los servicios, la cantidad de horas extra y el cumplimiento de horas de trabajo mínimas, respetando las reglas laborales.
-
-## Instalación
+## Instalación y ejecución
 
 Requiere Python 3.10 o superior.
 
@@ -22,18 +10,126 @@ Requiere Python 3.10 o superior.
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 source .venv/bin/activate       # macOS / Linux
+
 pip install -r requirements.txt
+streamlit run app.py
 ```
 
-## Estructura
+La interfaz se abre en el navegador. Para correr las pruebas:
+
+```bash
+python -m pytest
+```
+
+## Estructura del proyecto
 
 ```
-TurnoGen/
+turnogen/
+├── app.py                      Punto de entrada de la interfaz (streamlit run app.py)
+├── requirements.txt            Dependencias
+├── pyproject.toml              Configuración del paquete y de pytest
+├── .streamlit/config.toml      Tema de la interfaz
 ├── turnogen/
-│   ├── dominio/       Modelo del problema
-│   ├── evaluacion/    Objetivos, restricciones y aptitud
-│   ├── ag/            Algoritmo genético
-│   ├── datos/         Datos de ejemplo y conversión de entradas
-│   └── ui/            Interfaz con Streamlit
-└── tests/             Pruebas unitarias
+│   ├── config.py               Constantes del problema (8 h por turno, máx. 4 h extra, etc.)
+│   ├── dominio/                Modelo del problema
+│   │   ├── modelos.py          Turno, Categoria, Enfermero, Servicio, Problema, ParametrosAG
+│   │   ├── rol.py              Rol decodificado (turno, servicio y horas extra por enfermero y día)
+│   │   └── escenarios.py       Escenarios: operación normal y falta de personal
+│   ├── evaluacion/             Función de aptitud
+│   │   ├── contexto.py         Datos precalculados del problema (base de conocimiento)
+│   │   ├── cobertura.py        Personal asignado por día, servicio y turno
+│   │   ├── objetivos.py        O1, O2, O3 y O4
+│   │   ├── restricciones.py    Conteo de incumplimientos de reglas laborales
+│   │   └── aptitud.py          Aptitud = producto de los objetivos con penalización
+│   ├── ag/                     Algoritmo genético
+│   │   ├── codificacion.py     Cromosoma de números reales, decodificación y reparación
+│   │   ├── operadores.py       Selección por torneo, cruza uniforme y mutación gaussiana
+│   │   └── algoritmo.py        Ciclo evolutivo, elitismo, historial y 3 mejores roles
+│   ├── referencia.py           Rol rotativo tradicional para comparar
+│   ├── datos/                  Entradas
+│   │   ├── ejemplo.py          Datos de ejemplo (16 enfermeros, 2 servicios)
+│   │   ├── parseo.py           Lectura de días como "3, 7-9"
+│   │   └── tablas.py           Conversión entre tablas de la interfaz y el modelo
+│   └── ui/                     Interfaz con Streamlit
+│       ├── app.py              Pantallas, captura de datos y ejecución
+│       ├── presentacion.py     Tablas de resultados (calendario, indicadores, cobertura, horas)
+│       └── graficas.py         Gráficas con Plotly
+└── tests/                      Pruebas unitarias con pytest
 ```
+
+## Modelo
+
+### Variables de decisión (por enfermero *e* y día *d*)
+
+| Variable | Significado | Codificación en el cromosoma |
+|---|---|---|
+| t(e,d) | Turno: mañana, tarde, noche o descanso | Real en [0, 4): [0,1)=M, [1,2)=T, [2,3)=N, [3,4)=D |
+| s(e,d) | Servicio asignado | Real en [0, 1) dividido entre el número de servicios |
+| h(e,d) | Horas extra | Real en [0, 4], redondeado hacia abajo a medias horas |
+
+El cromosoma es un arreglo de enfermeros × días × 3 genes.
+
+### Variables a optimizar
+
+| | Variable | Cálculo | Objetivo |
+|---|---|---|---|
+| O1 | Cumplimiento de preferencias | (descansos solicitados respetados + días trabajados en el turno preferido) / total de preferencias evaluadas | Maximizar |
+| O2 | Cobertura de los servicios | puestos cubiertos / puestos requeridos, incluyendo el mínimo de especialistas. Las horas extra cubren una fracción del turno siguiente (4 h = medio puesto) | Maximizar |
+| O3 | Cantidad de horas extra | suma de h(e,d) | Minimizar |
+| O4 | Cumplimiento de horas mínimas | promedio de min(1, horas trabajadas / horas contratadas) | Maximizar |
+
+### Función de aptitud
+
+```
+Aptitud = O1 × O2 × O4 × 1 / (1 + O3n) × 1 / (1 + 10 × incumplimientos)
+```
+
+- O1, O2 y O4 ya están entre 0 y 1.
+- O3n = horas extra / horas requeridas por el hospital en el periodo (puestos requeridos × 8 h). Así el costo de una hora extra es comparable con el beneficio de la cobertura que aporta.
+- El término "1 +" evita la división entre cero.
+- La aptitud queda entre 0 y 1; mayor es mejor.
+
+### Reglas laborales
+
+| Regla | Cómo se garantiza |
+|---|---|
+| Después de una noche solo se descansa o se sigue en la noche | Reparación + penalización |
+| Máximo 6 días consecutivos trabajados | Reparación + penalización |
+| No trabajar en días no disponibles | Reparación + penalización |
+| Horas ordinarias ≤ horas contratadas | Reparación + penalización |
+| Horas extra por enfermero ≤ límite del periodo | Reparación + penalización |
+| Horas extra entre 0 y 4 por día | Acotamiento de genes |
+| Un enfermero no está en dos servicios en el mismo turno | Por diseño (un solo gen de servicio por día) |
+
+Después de cruzar y mutar, cada hijo se repara para cumplir las reglas. La penalización solo afecta a soluciones que no pasaron por la reparación, como el rol rotativo de referencia.
+
+### Algoritmo genético
+
+1. Población inicial aleatoria y reparada.
+2. Evaluación de la aptitud de cada rol.
+3. Elitismo: los mejores pasan directo a la siguiente generación.
+4. Selección por torneo.
+5. Cruza uniforme: cada asignación enfermero-día del hijo se toma completa de uno de los dos padres.
+6. Mutación gaussiana sobre los genes reales.
+7. Reparación.
+8. Se repite durante las generaciones indicadas y se devuelven los 3 mejores roles distintos.
+
+Parámetros predeterminados: población 80, 600 generaciones, cruza 0.9, mutación 0.005, torneo de 3, elitismo de 2, semilla 42.
+
+### Entradas
+
+- Días del periodo (14 por defecto, modificable).
+- Enfermeros: identificador, categoría, horas contratadas, días no disponibles, descansos solicitados y turno preferido.
+- Servicios: personal mínimo y especialistas mínimos por turno.
+- Límite de horas extra por enfermero.
+- Escenario: operación normal o falta de personal.
+- Parámetros del algoritmo genético.
+
+### Salidas
+
+- Gráfica de evolución de la aptitud (mejor, promedio y peor).
+- Tabla de evolución por generación.
+- Calendario de los 3 mejores roles y del rol rotativo.
+- Gráfica de cobertura: requerido contra asignado por servicio y turno.
+- Gráfica de horas ordinarias, horas extra y horas contratadas por enfermero.
+- Indicadores de calidad, incumplimientos y comparación contra el rol rotativo.
