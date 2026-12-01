@@ -127,7 +127,8 @@ Parámetros predeterminados: población inicial 40, población máxima 80, 400 g
 
 ### Salidas
 
-- Gráfica de evolución de la aptitud (mejor, promedio y peor).
+- Gráfica de evolución de la aptitud (mejor, promedio y peor, antes de la poda).
+- Gráfica de evolución de cada variable a optimizar (O1 a O4) del mejor individuo por generación.
 - Tabla de evolución por generación.
 - Calendario de los 3 mejores roles y del rol rotativo.
 - Gráfica de cobertura: requerido contra asignado por servicio y turno.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 from turnogen.ag import RegistroGeneracion
 
@@ -31,6 +32,27 @@ def evolucion_aptitud(historial: list[RegistroGeneracion]) -> go.Figure:
         height=ALTURA,
         margin={"t": 30},
     )
+    return figura
+
+
+def evolucion_variables(historial: list[RegistroGeneracion]) -> go.Figure:
+    generaciones = [registro.generacion for registro in historial]
+    variables = (
+        ("O1 · Cumplimiento de preferencias (%)", [registro.preferencias * 100 for registro in historial], "Maximizar"),
+        ("O2 · Cobertura de los servicios (%)", [registro.cobertura * 100 for registro in historial], "Maximizar"),
+        ("O3 · Horas extra", [registro.horas_extra for registro in historial], "Minimizar"),
+        ("O4 · Cumplimiento de horas mínimas (%)", [registro.horas_minimas * 100 for registro in historial], "Maximizar"),
+    )
+    figura = make_subplots(rows=2, cols=2, subplot_titles=[f"{titulo} · {objetivo}" for titulo, _, objetivo in variables])
+    for indice, (titulo, valores, _) in enumerate(variables):
+        fila, columna = divmod(indice, 2)
+        figura.add_trace(
+            go.Scatter(x=generaciones, y=valores, mode="lines", name=titulo, line={"color": COLORES_ROLES[indice]}),
+            row=fila + 1,
+            col=columna + 1,
+        )
+        figura.update_xaxes(title_text="Generación", row=fila + 1, col=columna + 1)
+    figura.update_layout(height=640, showlegend=False, margin={"t": 60})
     return figura
 
 

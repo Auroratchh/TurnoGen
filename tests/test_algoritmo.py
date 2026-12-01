@@ -81,6 +81,17 @@ def test_la_mejor_aptitud_nunca_empeora(problema):
     assert all(siguiente >= anterior for anterior, siguiente in zip(mejores, mejores[1:]))
 
 
+def test_historial_registra_las_variables_del_mejor(problema):
+    resultado = AlgoritmoGenetico(problema, PARAMETROS_RAPIDOS).ejecutar()
+    for registro in resultado.historial:
+        assert 0.0 <= registro.preferencias <= 1.0
+        assert 0.0 <= registro.cobertura <= 1.0
+        assert 0.0 <= registro.horas_minimas <= 1.0
+        assert registro.horas_extra >= 0.0
+    ultimo = resultado.historial[-1]
+    assert ultimo.cobertura == resultado.mejores[0].evaluacion.cobertura
+
+
 def test_algoritmo_es_reproducible_con_la_misma_semilla(problema):
     uno = AlgoritmoGenetico(problema, PARAMETROS_RAPIDOS).ejecutar()
     otro = AlgoritmoGenetico(problema, PARAMETROS_RAPIDOS).ejecutar()

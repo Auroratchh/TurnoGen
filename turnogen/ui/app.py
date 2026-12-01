@@ -327,7 +327,10 @@ def _diferencia(valor: float, formato: str) -> str | None:
 
 def _mostrar_evolucion(sesion: ResultadoSesion) -> None:
     historial = list(sesion.resultado.historial)
+    st.markdown("**Evolución de la aptitud** (mejor, promedio y peor de la población antes de la poda)")
     st.plotly_chart(graficas.evolucion_aptitud(historial), width="stretch")
+    st.markdown("**Evolución de las variables a optimizar** (mejor individuo de cada generación)")
+    st.plotly_chart(graficas.evolucion_variables(historial), width="stretch")
     st.markdown("**Tabla de evolución por generación**")
     st.dataframe(
         pd.DataFrame(
@@ -337,6 +340,10 @@ def _mostrar_evolucion(sesion: ResultadoSesion) -> None:
                 "Aptitud promedio": [round(registro.promedio, 4) for registro in historial],
                 "Aptitud del peor": [round(registro.peor, 4) for registro in historial],
                 "Individuos antes de la poda": [registro.tamano_antes_de_poda for registro in historial],
+                "O1 Preferencias (%)": [round(registro.preferencias * 100, 1) for registro in historial],
+                "O2 Cobertura (%)": [round(registro.cobertura * 100, 1) for registro in historial],
+                "O3 Horas extra": [registro.horas_extra for registro in historial],
+                "O4 Horas mínimas (%)": [round(registro.horas_minimas * 100, 1) for registro in historial],
             }
         ),
         width="stretch",

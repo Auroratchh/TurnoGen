@@ -20,6 +20,10 @@ class RegistroGeneracion:
     promedio: float
     peor: float
     tamano_antes_de_poda: int
+    preferencias: float
+    cobertura: float
+    horas_extra: float
+    horas_minimas: float
 
 
 @dataclass(frozen=True)
@@ -102,12 +106,17 @@ class AlgoritmoGenetico:
 
     def _registrar(self, generacion: int, poblacion: list[Individuo]) -> RegistroGeneracion:
         aptitudes = np.array([individuo.aptitud for individuo in poblacion])
+        mejor = poblacion[int(np.argmax(aptitudes))].solucion.evaluacion
         return RegistroGeneracion(
             generacion=generacion,
             mejor=float(aptitudes.max()),
             promedio=float(aptitudes.mean()),
             peor=float(aptitudes.min()),
             tamano_antes_de_poda=len(poblacion),
+            preferencias=mejor.preferencias,
+            cobertura=mejor.cobertura,
+            horas_extra=mejor.horas_extra,
+            horas_minimas=mejor.horas_minimas,
         )
 
     def _podar(self, poblacion: list[Individuo]) -> list[Individuo]:
