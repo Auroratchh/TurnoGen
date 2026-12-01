@@ -43,7 +43,7 @@ turnogen/
 │   │   └── aptitud.py          Aptitud = producto de los objetivos con penalización
 │   ├── ag/                     Algoritmo genético
 │   │   ├── codificacion.py     Cromosoma de números reales, decodificación y reparación
-│   │   ├── operadores.py       Selección, cruza y mutación (varias estrategias)
+│   │   ├── operadores.py       Selección por torneo, cruza uniforme y mutación gaussiana
 │   │   └── algoritmo.py        Ciclo evolutivo, poda, historial y 3 mejores roles
 │   ├── referencia.py           Rol rotativo tradicional para comparar
 │   ├── datos/                  Entradas
@@ -115,15 +115,6 @@ Después de cruzar y mutar, cada hijo se repara para cumplir las reglas. La pena
 8. Se repite durante las generaciones indicadas y se devuelven los 3 mejores roles distintos.
 
 Parámetros predeterminados: población inicial 40, población máxima 80, 400 generaciones, cruza 0.9, mutación 0.005, torneo de 3, semilla 42.
-
-#### Estrategias seleccionables
-
-| Etapa | Estrategias | Predeterminada |
-|---|---|---|
-| Generación de parejas | Torneo: gana el más apto de un grupo al azar · Ruleta: probabilidad proporcional a la aptitud | Torneo |
-| Cruza | Uniforme: cada asignación enfermero-día de uno de los padres · Por bloque de días: los días antes de un punto de corte de un padre y el resto del otro · Por enfermero: el rol completo de cada enfermero de uno de los padres | Uniforme |
-| Mutación | Gaussiana: suma ruido normal al gen · Reinicio aleatorio: reemplaza el gen por un valor nuevo dentro de su rango | Gaussiana |
-| Poda | Conservar a los mejores · Elitismo con selección aleatoria: conserva el 10 % mejor y elige al azar el resto | Conservar a los mejores |
 
 ### Entradas
 
