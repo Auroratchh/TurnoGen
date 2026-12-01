@@ -40,6 +40,7 @@ class Categoria(str, Enum):
 class Escenario(str, Enum):
     NORMAL = "Operación normal"
     FALTA_DE_PERSONAL = "Falta de personal"
+    TEMPORADA_ALTA = "Temporada alta"
 
 
 @dataclass(frozen=True)

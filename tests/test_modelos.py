@@ -46,7 +46,7 @@ def test_parametros_validan_rangos():
 
 
 def test_escenario_falta_de_personal_retira_enfermeros(problema_pequeno):
-    reducido = aplicar_escenario(problema_pequeno, Escenario.FALTA_DE_PERSONAL, 1)
+    reducido = aplicar_escenario(problema_pequeno, Escenario.FALTA_DE_PERSONAL, enfermeros_retirados=1)
     assert reducido.numero_enfermeros == problema_pequeno.numero_enfermeros - 1
     assert aplicar_escenario(problema_pequeno, Escenario.NORMAL, 1) is problema_pequeno
 
@@ -54,3 +54,18 @@ def test_escenario_falta_de_personal_retira_enfermeros(problema_pequeno):
 def test_escenario_no_puede_retirar_a_todos(problema_pequeno):
     with pytest.raises(ValueError):
         aplicar_escenario(problema_pequeno, Escenario.FALTA_DE_PERSONAL, 3)
+
+
+def test_temporada_alta_aumenta_el_minimo_de_la_manana(problema_pequeno):
+    aumentado = aplicar_escenario(problema_pequeno, Escenario.TEMPORADA_ALTA, personal_adicional=2)
+    original = problema_pequeno.servicios[0]
+    nuevo = aumentado.servicios[0]
+    assert nuevo.minimo_personal[Turno.MANANA] == original.minimo_personal[Turno.MANANA] + 2
+    assert nuevo.minimo_personal[Turno.TARDE] == original.minimo_personal[Turno.TARDE]
+    assert nuevo.minimo_personal[Turno.NOCHE] == original.minimo_personal[Turno.NOCHE]
+    assert aumentado.numero_enfermeros == problema_pequeno.numero_enfermeros
+
+
+def test_temporada_alta_rechaza_personal_negativo(problema_pequeno):
+    with pytest.raises(ValueError):
+        aplicar_escenario(problema_pequeno, Escenario.TEMPORADA_ALTA, personal_adicional=-1)

@@ -34,7 +34,7 @@ turnogen/
 │   ├── dominio/                Modelo del problema
 │   │   ├── modelos.py          Turno, Categoria, Enfermero, Servicio, Problema, ParametrosAG
 │   │   ├── rol.py              Rol decodificado (turno, servicio y horas extra por enfermero y día)
-│   │   └── escenarios.py       Escenarios: operación normal y falta de personal
+│   │   └── escenarios.py       Escenarios: operación normal, falta de personal y temporada alta
 │   ├── evaluacion/             Función de aptitud
 │   │   ├── contexto.py         Datos precalculados del problema (base de conocimiento)
 │   │   ├── cobertura.py        Personal asignado por día, servicio y turno
@@ -122,7 +122,7 @@ Parámetros predeterminados: población inicial 40, población máxima 80, 400 g
 - Enfermeros: identificador, categoría, horas contratadas, días no disponibles, descansos solicitados y turno preferido.
 - Servicios: personal mínimo y especialistas mínimos por turno.
 - Límite de horas extra por enfermero.
-- Escenario: operación normal o falta de personal.
+- Escenario: operación normal, falta de personal (se retiran enfermeros) o temporada alta (aumenta el personal mínimo del turno de mañana).
 - Parámetros del algoritmo genético.
 
 ### Salidas

@@ -48,6 +48,7 @@ class Configuracion:
     limite_horas_extra: float
     escenario: Escenario
     enfermeros_retirados: int
+    personal_adicional: int
     parametros: ParametrosAG | None
     ejecutar: bool
 
@@ -115,8 +116,20 @@ def _barra_lateral() -> Configuracion:
         )
         escenario = Escenario(st.selectbox("Escenario", [escenario.value for escenario in Escenario]))
         retirados = 0
+        adicional = 0
         if escenario is Escenario.FALTA_DE_PERSONAL:
             retirados = int(st.number_input("Enfermeros que faltan", min_value=1, max_value=10, value=2, step=1))
+        if escenario is Escenario.TEMPORADA_ALTA:
+            adicional = int(
+                st.number_input(
+                    "Enfermeros adicionales en el turno de mañana",
+                    min_value=1,
+                    max_value=10,
+                    value=1,
+                    step=1,
+                    help="Se suman al personal mínimo de cada servicio en el turno de mañana, el de mayor demanda.",
+                )
+            )
 
         with st.expander("Parámetros del algoritmo genético"):
             predeterminados = ParametrosAG()
@@ -155,6 +168,7 @@ def _barra_lateral() -> Configuracion:
         limite_horas_extra=limite,
         escenario=escenario,
         enfermeros_retirados=retirados,
+        personal_adicional=adicional,
         parametros=parametros,
         ejecutar=ejecutar,
     )
@@ -230,7 +244,12 @@ def _construir_problema(
                 dias=configuracion.dias,
                 limite_horas_extra=configuracion.limite_horas_extra,
             )
-            problema = aplicar_escenario(problema, configuracion.escenario, configuracion.enfermeros_retirados)
+            problema = aplicar_escenario(
+                problema,
+                configuracion.escenario,
+                enfermeros_retirados=configuracion.enfermeros_retirados,
+                personal_adicional=configuracion.personal_adicional,
+            )
         except ValueError as error:
             errores.append(str(error))
     if errores:
