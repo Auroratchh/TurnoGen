@@ -43,6 +43,27 @@ class Escenario(str, Enum):
     TEMPORADA_ALTA = "Temporada alta"
 
 
+class EstrategiaEmparejamiento(str, Enum):
+    TORNEO = "Torneo"
+    RULETA = "Ruleta"
+
+
+class EstrategiaCruza(str, Enum):
+    UNIFORME = "Uniforme"
+    BLOQUE_DE_DIAS = "Por bloque de días"
+    POR_ENFERMERO = "Por enfermero"
+
+
+class EstrategiaMutacion(str, Enum):
+    GAUSSIANA = "Gaussiana"
+    REINICIO_ALEATORIO = "Reinicio aleatorio"
+
+
+class EstrategiaPoda(str, Enum):
+    MEJORES = "Conservar a los mejores"
+    ELITISMO_ALEATORIO = "Elitismo con selección aleatoria"
+
+
 @dataclass(frozen=True)
 class Enfermero:
     identificador: str
@@ -130,6 +151,10 @@ class ParametrosAG:
     probabilidad_mutacion: float = 0.005
     tamano_torneo: int = 3
     semilla: int | None = 42
+    emparejamiento: EstrategiaEmparejamiento = EstrategiaEmparejamiento.TORNEO
+    cruza: EstrategiaCruza = EstrategiaCruza.UNIFORME
+    mutacion: EstrategiaMutacion = EstrategiaMutacion.GAUSSIANA
+    poda: EstrategiaPoda = EstrategiaPoda.MEJORES
 
     def __post_init__(self) -> None:
         if self.tamano_poblacion_inicial < 2:

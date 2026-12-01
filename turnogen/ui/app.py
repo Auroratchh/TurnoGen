@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 import pandas as pd
 import streamlit as st
@@ -30,7 +31,16 @@ from turnogen.datos.tablas import (
     OPCIONES_CATEGORIA,
     OPCIONES_TURNO_PREFERIDO,
 )
-from turnogen.dominio import Escenario, ParametrosAG, Problema, aplicar_escenario
+from turnogen.dominio import (
+    Escenario,
+    EstrategiaCruza,
+    EstrategiaEmparejamiento,
+    EstrategiaMutacion,
+    EstrategiaPoda,
+    ParametrosAG,
+    Problema,
+    aplicar_escenario,
+)
 from turnogen.referencia import evaluar_rol_rotativo
 from turnogen.ui import graficas, presentacion
 
@@ -57,6 +67,7 @@ class Configuracion:
 class ResultadoSesion:
     problema: Problema
     escenario: Escenario
+    parametros: ParametrosAG
     resultado: ResultadoAG
     rotativo: Solucion
 
@@ -155,6 +166,14 @@ def _barra_lateral() -> Configuracion:
                 tamano_torneo=int(st.number_input("Tamaño del torneo", 2, 10, predeterminados.tamano_torneo, 1)),
                 semilla=int(st.number_input("Semilla", 0, 100000, predeterminados.semilla or 0, 1)),
             )
+
+        with st.expander("Estrategias por etapa"):
+            valores.update(
+                emparejamiento=_elegir_estrategia("Generación de parejas", EstrategiaEmparejamiento),
+                cruza=_elegir_estrategia("Cruza", EstrategiaCruza),
+                mutacion=_elegir_estrategia("Mutación", EstrategiaMutacion),
+                poda=_elegir_estrategia("Poda", EstrategiaPoda),
+            )
             try:
                 parametros: ParametrosAG | None = ParametrosAG(**valores)
             except ValueError as error:
@@ -172,6 +191,11 @@ def _barra_lateral() -> Configuracion:
         parametros=parametros,
         ejecutar=ejecutar,
     )
+
+
+def _elegir_estrategia(etiqueta: str, estrategias: type[Enum]) -> Enum:
+    opciones = [estrategia.value for estrategia in estrategias]
+    return estrategias(st.selectbox(etiqueta, opciones))
 
 
 def _capturar_datos(configuracion: Configuracion) -> Problema | None:
@@ -279,6 +303,7 @@ def _ejecutar(problema: Problema, configuracion: Configuracion, parametros: Para
     st.session_state[CLAVE_RESULTADO] = ResultadoSesion(
         problema=problema,
         escenario=configuracion.escenario,
+        parametros=parametros,
         resultado=resultado,
         rotativo=evaluar_rol_rotativo(problema),
     )
@@ -291,7 +316,12 @@ def _mostrar_resultados() -> None:
         st.info("Captura los datos y presiona **Generar roles** en la barra lateral.")
         return
 
-    st.caption(f"Escenario: {sesion.escenario.value} · {sesion.problema.numero_enfermeros} enfermeros · {sesion.problema.dias} días")
+    parametros = sesion.parametros
+    st.caption(
+        f"Escenario: {sesion.escenario.value} · {sesion.problema.numero_enfermeros} enfermeros · {sesion.problema.dias} días · "
+        f"Parejas: {parametros.emparejamiento.value} · Cruza: {parametros.cruza.value} · "
+        f"Mutación: {parametros.mutacion.value} · Poda: {parametros.poda.value}"
+    )
     _mostrar_metricas(sesion)
 
     evolucion, roles, cobertura, horas, comparacion = st.tabs(
