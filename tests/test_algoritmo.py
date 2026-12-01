@@ -9,7 +9,7 @@ from turnogen.dominio import Escenario, ParametrosAG, Turno, aplicar_escenario
 from turnogen.evaluacion import ContextoEvaluacion, evaluar
 from turnogen.referencia import evaluar_rol_rotativo, generar_rol_rotativo
 
-PARAMETROS_RAPIDOS = ParametrosAG(tamano_poblacion=30, generaciones=40, semilla=3)
+PARAMETROS_RAPIDOS = ParametrosAG(tamano_poblacion_inicial=10, tamano_poblacion_maxima=20, generaciones=40, semilla=3)
 
 
 @pytest.fixture(scope="module")
@@ -66,6 +66,19 @@ def test_algoritmo_mejora_y_entrega_tres_roles_distintos(problema):
     assert len({solucion.rol.firma() for solucion in resultado.mejores}) == 3
     aptitudes = [solucion.aptitud for solucion in resultado.mejores]
     assert aptitudes == sorted(aptitudes, reverse=True)
+
+
+def test_poda_respeta_la_poblacion_maxima(problema):
+    resultado = AlgoritmoGenetico(problema, PARAMETROS_RAPIDOS).ejecutar()
+    primero, segundo = resultado.historial[0], resultado.historial[1]
+    assert primero.tamano_antes_de_poda == PARAMETROS_RAPIDOS.tamano_poblacion_inicial + PARAMETROS_RAPIDOS.tamano_poblacion_maxima
+    assert segundo.tamano_antes_de_poda <= 2 * PARAMETROS_RAPIDOS.tamano_poblacion_maxima
+
+
+def test_la_mejor_aptitud_nunca_empeora(problema):
+    resultado = AlgoritmoGenetico(problema, PARAMETROS_RAPIDOS).ejecutar()
+    mejores = [registro.mejor for registro in resultado.historial]
+    assert all(siguiente >= anterior for anterior, siguiente in zip(mejores, mejores[1:]))
 
 
 def test_algoritmo_es_reproducible_con_la_misma_semilla(problema):

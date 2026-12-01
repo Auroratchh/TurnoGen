@@ -19,6 +19,7 @@ class RegistroGeneracion:
     mejor: float
     promedio: float
     peor: float
+    tamano_antes_de_poda: int
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,16 @@ class Solucion:
     @property
     def aptitud(self) -> float:
         return self.evaluacion.aptitud
+
+
+@dataclass(frozen=True)
+class Individuo:
+    cromosoma: np.ndarray
+    solucion: Solucion
+
+    @property
+    def aptitud(self) -> float:
+        return self.solucion.aptitud
 
 
 @dataclass(frozen=True)
@@ -51,56 +62,64 @@ class AlgoritmoGenetico:
         return self._contexto
 
     def ejecutar(self, observador: ObservadorProgreso | None = None) -> ResultadoAG:
-        poblacion = [crear_cromosoma(self._contexto, self._generador) for _ in range(self._parametros.tamano_poblacion)]
+        poblacion = self._inicializar()
         historial: list[RegistroGeneracion] = []
 
         for generacion in range(1, self._parametros.generaciones + 1):
-            aptitudes = self._calcular_aptitudes(poblacion)
-            registro = RegistroGeneracion(
-                generacion=generacion,
-                mejor=float(aptitudes.max()),
-                promedio=float(aptitudes.mean()),
-                peor=float(aptitudes.min()),
-            )
+            descendencia = self._generar_descendencia(poblacion)
+            ampliada = poblacion + descendencia
+            registro = self._registrar(generacion, ampliada)
             historial.append(registro)
             if observador is not None:
                 observador(registro)
-            if generacion < self._parametros.generaciones:
-                poblacion = self._siguiente_generacion(poblacion, aptitudes)
+            poblacion = self._podar(ampliada)
 
-        return ResultadoAG(historial=tuple(historial), mejores=self._seleccionar_mejores(poblacion))
+        return ResultadoAG(historial=tuple(historial), mejores=tuple(individuo.solucion for individuo in poblacion[:NUMERO_MEJORES]))
 
-    def _calcular_aptitudes(self, poblacion: list[np.ndarray]) -> np.ndarray:
-        return np.array([evaluar(decodificar(cromosoma, self._contexto), self._contexto).aptitud for cromosoma in poblacion])
+    def _inicializar(self) -> list[Individuo]:
+        return [self._crear_individuo(crear_cromosoma(self._contexto, self._generador)) for _ in range(self._parametros.tamano_poblacion_inicial)]
 
-    def _siguiente_generacion(self, poblacion: list[np.ndarray], aptitudes: np.ndarray) -> list[np.ndarray]:
-        orden = np.argsort(aptitudes)[::-1]
-        nueva = [poblacion[indice].copy() for indice in orden[: self._parametros.elitismo]]
-        while len(nueva) < self._parametros.tamano_poblacion:
-            padre = poblacion[seleccion_por_torneo(aptitudes, self._parametros.tamano_torneo, self._generador)]
-            madre = poblacion[seleccion_por_torneo(aptitudes, self._parametros.tamano_torneo, self._generador)]
-            for hijo in cruza_uniforme(padre, madre, self._parametros.probabilidad_cruza, self._generador):
-                if len(nueva) == self._parametros.tamano_poblacion:
+    def _crear_individuo(self, cromosoma: np.ndarray) -> Individuo:
+        rol = decodificar(cromosoma, self._contexto)
+        return Individuo(cromosoma=cromosoma, solucion=Solucion(rol=rol, evaluacion=evaluar(rol, self._contexto)))
+
+    def _generar_descendencia(self, poblacion: list[Individuo]) -> list[Individuo]:
+        aptitudes = np.array([individuo.aptitud for individuo in poblacion])
+        descendencia: list[Individuo] = []
+        while len(descendencia) < self._parametros.tamano_poblacion_maxima:
+            padre, madre = self._formar_pareja(poblacion, aptitudes)
+            for hijo in cruza_uniforme(padre.cromosoma, madre.cromosoma, self._parametros.probabilidad_cruza, self._generador):
+                if len(descendencia) == self._parametros.tamano_poblacion_maxima:
                     break
                 mutado = mutacion_gaussiana(hijo, self._parametros.probabilidad_mutacion, self._generador)
-                nueva.append(reparar(mutado, self._contexto, self._generador))
-        return nueva
+                descendencia.append(self._crear_individuo(reparar(mutado, self._contexto, self._generador)))
+        return descendencia
 
-    def _seleccionar_mejores(self, poblacion: list[np.ndarray]) -> tuple[Solucion, ...]:
-        soluciones = []
-        for cromosoma in poblacion:
-            rol = decodificar(cromosoma, self._contexto)
-            soluciones.append(Solucion(rol=rol, evaluacion=evaluar(rol, self._contexto)))
-        soluciones.sort(key=lambda solucion: solucion.aptitud, reverse=True)
+    def _formar_pareja(self, poblacion: list[Individuo], aptitudes: np.ndarray) -> tuple[Individuo, Individuo]:
+        padre = poblacion[seleccion_por_torneo(aptitudes, self._parametros.tamano_torneo, self._generador)]
+        madre = poblacion[seleccion_por_torneo(aptitudes, self._parametros.tamano_torneo, self._generador)]
+        return padre, madre
 
-        mejores: list[Solucion] = []
+    def _registrar(self, generacion: int, poblacion: list[Individuo]) -> RegistroGeneracion:
+        aptitudes = np.array([individuo.aptitud for individuo in poblacion])
+        return RegistroGeneracion(
+            generacion=generacion,
+            mejor=float(aptitudes.max()),
+            promedio=float(aptitudes.mean()),
+            peor=float(aptitudes.min()),
+            tamano_antes_de_poda=len(poblacion),
+        )
+
+    def _podar(self, poblacion: list[Individuo]) -> list[Individuo]:
+        ordenados = sorted(poblacion, key=lambda individuo: individuo.aptitud, reverse=True)
+        sobrevivientes: list[Individuo] = []
         firmas: set[bytes] = set()
-        for solucion in soluciones:
-            firma = solucion.rol.firma()
+        for individuo in ordenados:
+            firma = individuo.solucion.rol.firma()
             if firma in firmas:
                 continue
             firmas.add(firma)
-            mejores.append(solucion)
-            if len(mejores) == NUMERO_MEJORES:
+            sobrevivientes.append(individuo)
+            if len(sobrevivientes) == self._parametros.tamano_poblacion_maxima:
                 break
-        return tuple(mejores)
+        return sobrevivientes

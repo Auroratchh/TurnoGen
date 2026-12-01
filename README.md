@@ -44,7 +44,7 @@ turnogen/
 │   ├── ag/                     Algoritmo genético
 │   │   ├── codificacion.py     Cromosoma de números reales, decodificación y reparación
 │   │   ├── operadores.py       Selección por torneo, cruza uniforme y mutación gaussiana
-│   │   └── algoritmo.py        Ciclo evolutivo, elitismo, historial y 3 mejores roles
+│   │   └── algoritmo.py        Ciclo evolutivo, poda, historial y 3 mejores roles
 │   ├── referencia.py           Rol rotativo tradicional para comparar
 │   ├── datos/                  Entradas
 │   │   ├── ejemplo.py          Datos de ejemplo (16 enfermeros, 2 servicios)
@@ -105,16 +105,16 @@ Después de cruzar y mutar, cada hijo se repara para cumplir las reglas. La pena
 
 ### Algoritmo genético
 
-1. Población inicial aleatoria y reparada.
-2. Evaluación de la aptitud de cada rol.
-3. Elitismo: los mejores pasan directo a la siguiente generación.
-4. Selección por torneo.
-5. Cruza uniforme: cada asignación enfermero-día del hijo se toma completa de uno de los dos padres.
-6. Mutación gaussiana sobre los genes reales.
-7. Reparación.
+1. **Inicialización:** se crea la población inicial con roles aleatorios y reparados.
+2. **Generación de parejas:** cada padre se elige por torneo.
+3. **Cruza uniforme:** cada asignación enfermero-día del hijo se toma completa de uno de los dos padres.
+4. **Mutación gaussiana** sobre los genes reales.
+5. **Reparación** de cada hijo para que cumpla las reglas laborales.
+6. Los hijos se agregan a la población.
+7. **Poda:** se eliminan los roles repetidos y se conservan los mejores hasta llegar a la población máxima.
 8. Se repite durante las generaciones indicadas y se devuelven los 3 mejores roles distintos.
 
-Parámetros predeterminados: población 80, 600 generaciones, cruza 0.9, mutación 0.005, torneo de 3, elitismo de 2, semilla 42.
+Parámetros predeterminados: población inicial 40, población máxima 80, 400 generaciones, cruza 0.9, mutación 0.005, torneo de 3, semilla 42.
 
 ### Entradas
 

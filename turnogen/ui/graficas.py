@@ -26,7 +26,7 @@ def evolucion_aptitud(historial: list[RegistroGeneracion]) -> go.Figure:
         figura.add_trace(go.Scatter(x=generaciones, y=valores, mode="lines", name=nombre, line={"color": color}))
     figura.update_layout(
         xaxis_title="Generación",
-        yaxis_title="Aptitud (mayor es mejor)",
+        yaxis_title="Aptitud antes de la poda",
         yaxis_range=[0, 1],
         height=ALTURA,
         margin={"t": 30},

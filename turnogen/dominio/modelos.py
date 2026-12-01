@@ -122,24 +122,24 @@ class Problema:
 
 @dataclass(frozen=True)
 class ParametrosAG:
-    tamano_poblacion: int = 80
-    generaciones: int = 600
+    tamano_poblacion_inicial: int = 40
+    tamano_poblacion_maxima: int = 80
+    generaciones: int = 400
     probabilidad_cruza: float = 0.9
     probabilidad_mutacion: float = 0.005
     tamano_torneo: int = 3
-    elitismo: int = 2
     semilla: int | None = 42
 
     def __post_init__(self) -> None:
-        if self.tamano_poblacion < 4:
-            raise ValueError("La población debe tener al menos 4 individuos")
+        if self.tamano_poblacion_inicial < 2:
+            raise ValueError("La población inicial debe tener al menos 2 individuos")
+        if self.tamano_poblacion_maxima < self.tamano_poblacion_inicial:
+            raise ValueError("La población máxima no puede ser menor que la población inicial")
         if self.generaciones < 1:
             raise ValueError("Debe haber al menos 1 generación")
         if not 0.0 <= self.probabilidad_cruza <= 1.0:
             raise ValueError("La probabilidad de cruza debe estar entre 0 y 1")
         if not 0.0 <= self.probabilidad_mutacion <= 1.0:
             raise ValueError("La probabilidad de mutación debe estar entre 0 y 1")
-        if not 2 <= self.tamano_torneo <= self.tamano_poblacion:
-            raise ValueError("El tamaño del torneo debe estar entre 2 y el tamaño de la población")
-        if not 0 <= self.elitismo < self.tamano_poblacion:
-            raise ValueError("El elitismo debe ser menor que el tamaño de la población")
+        if not 2 <= self.tamano_torneo <= self.tamano_poblacion_inicial:
+            raise ValueError("El tamaño del torneo debe estar entre 2 y el tamaño de la población inicial")

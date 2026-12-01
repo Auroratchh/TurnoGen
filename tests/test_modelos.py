@@ -40,7 +40,9 @@ def test_parametros_validan_rangos():
     with pytest.raises(ValueError):
         ParametrosAG(probabilidad_mutacion=1.5)
     with pytest.raises(ValueError):
-        ParametrosAG(tamano_poblacion=10, elitismo=10)
+        ParametrosAG(tamano_poblacion_inicial=50, tamano_poblacion_maxima=40)
+    with pytest.raises(ValueError):
+        ParametrosAG(tamano_poblacion_inicial=4, tamano_torneo=5)
 
 
 def test_escenario_falta_de_personal_retira_enfermeros(problema_pequeno):

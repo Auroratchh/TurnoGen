@@ -48,7 +48,7 @@ class Configuracion:
     limite_horas_extra: float
     escenario: Escenario
     enfermeros_retirados: int
-    parametros: ParametrosAG
+    parametros: ParametrosAG | None
     ejecutar: bool
 
 
@@ -80,8 +80,10 @@ def main() -> None:
     if configuracion.ejecutar:
         if problema is None:
             st.sidebar.error("Corrige los datos de entrada antes de ejecutar.")
+        elif configuracion.parametros is None:
+            st.sidebar.error("Corrige los parámetros del algoritmo genético antes de ejecutar.")
         else:
-            _ejecutar(problema, configuracion)
+            _ejecutar(problema, configuracion, configuracion.parametros)
 
     with pestana_resultados:
         _mostrar_resultados()
@@ -118,17 +120,33 @@ def _barra_lateral() -> Configuracion:
 
         with st.expander("Parámetros del algoritmo genético"):
             predeterminados = ParametrosAG()
-            parametros = ParametrosAG(
-                tamano_poblacion=int(st.number_input("Tamaño de población", 4, 500, predeterminados.tamano_poblacion, 10)),
+            valores = dict(
+                tamano_poblacion_inicial=int(
+                    st.number_input("Población inicial", 2, 500, predeterminados.tamano_poblacion_inicial, 10)
+                ),
+                tamano_poblacion_maxima=int(
+                    st.number_input(
+                        "Población máxima",
+                        2,
+                        1000,
+                        predeterminados.tamano_poblacion_maxima,
+                        10,
+                        help="Después de cruzar y mutar, la población se poda hasta este tamaño conservando a los mejores.",
+                    )
+                ),
                 generaciones=int(st.number_input("Generaciones", 1, 3000, predeterminados.generaciones, 50)),
                 probabilidad_cruza=float(st.slider("Probabilidad de cruza", 0.0, 1.0, predeterminados.probabilidad_cruza, 0.05)),
                 probabilidad_mutacion=float(
                     st.slider("Probabilidad de mutación", 0.0, 0.2, predeterminados.probabilidad_mutacion, 0.005, format="%.3f")
                 ),
                 tamano_torneo=int(st.number_input("Tamaño del torneo", 2, 10, predeterminados.tamano_torneo, 1)),
-                elitismo=int(st.number_input("Elitismo", 0, 10, predeterminados.elitismo, 1)),
                 semilla=int(st.number_input("Semilla", 0, 100000, predeterminados.semilla or 0, 1)),
             )
+            try:
+                parametros: ParametrosAG | None = ParametrosAG(**valores)
+            except ValueError as error:
+                st.error(str(error))
+                parametros = None
 
         ejecutar = st.button("Generar roles", type="primary", width="stretch")
 
@@ -226,9 +244,9 @@ def _construir_problema(
     return problema
 
 
-def _ejecutar(problema: Problema, configuracion: Configuracion) -> None:
+def _ejecutar(problema: Problema, configuracion: Configuracion, parametros: ParametrosAG) -> None:
     barra = st.sidebar.progress(0.0, text="Evolucionando...")
-    total = configuracion.parametros.generaciones
+    total = parametros.generaciones
 
     def al_avanzar(registro: RegistroGeneracion) -> None:
         if registro.generacion % FRECUENCIA_ACTUALIZACION == 0 or registro.generacion == total:
@@ -237,7 +255,7 @@ def _ejecutar(problema: Problema, configuracion: Configuracion) -> None:
                 text=f"Generación {registro.generacion} de {total} · mejor aptitud {registro.mejor:.4f}",
             )
 
-    resultado = AlgoritmoGenetico(problema, configuracion.parametros).ejecutar(al_avanzar)
+    resultado = AlgoritmoGenetico(problema, parametros).ejecutar(al_avanzar)
     barra.empty()
     st.session_state[CLAVE_RESULTADO] = ResultadoSesion(
         problema=problema,
@@ -317,6 +335,8 @@ def _mostrar_evolucion(sesion: ResultadoSesion) -> None:
                 "Generación": [registro.generacion for registro in historial],
                 "Aptitud del mejor": [round(registro.mejor, 4) for registro in historial],
                 "Aptitud promedio": [round(registro.promedio, 4) for registro in historial],
+                "Aptitud del peor": [round(registro.peor, 4) for registro in historial],
+                "Individuos antes de la poda": [registro.tamano_antes_de_poda for registro in historial],
             }
         ),
         width="stretch",
