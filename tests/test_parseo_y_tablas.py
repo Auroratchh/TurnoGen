@@ -3,6 +3,9 @@ import pytest
 
 from turnogen.datos import (
     SERVICIOS_EJEMPLO,
+    dias_desde_seleccion,
+    horas_contratadas_para,
+    opciones_horas_contratadas,
     enfermeros_a_tabla,
     formatear_dias,
     generar_enfermeros_ejemplo,
@@ -47,7 +50,7 @@ def test_ida_y_vuelta_de_servicios():
 
 def test_tabla_con_errores_reporta_la_fila():
     tabla = enfermeros_a_tabla(generar_enfermeros_ejemplo(dias=14)[:1])
-    tabla.loc[0, "Días no disponibles"] = "30"
+    tabla.at[0, "Días no disponibles"] = ["30"]
     resultado = tabla_a_enfermeros(tabla, 14)
     assert not resultado.es_valido
     assert "fila 1" in resultado.errores[0]
@@ -56,3 +59,20 @@ def test_tabla_con_errores_reporta_la_fila():
 def test_filas_vacias_se_ignoran():
     tabla = pd.concat([servicios_a_tabla(SERVICIOS_EJEMPLO), pd.DataFrame([{"Servicio": None}])], ignore_index=True)
     assert len(tabla_a_servicios(tabla).elementos) == len(SERVICIOS_EJEMPLO)
+
+
+def test_dias_desde_seleccion_acepta_listas():
+    assert dias_desde_seleccion(["3", "1", "7"], 14) == frozenset({0, 2, 6})
+    assert dias_desde_seleccion([], 14) == frozenset()
+    assert dias_desde_seleccion(None, 14) == frozenset()
+
+
+def test_dias_desde_seleccion_rechaza_dias_fuera_del_periodo():
+    with pytest.raises(ValueError):
+        dias_desde_seleccion(["15"], 14)
+
+
+def test_horas_contratadas_se_ajustan_a_los_dias():
+    assert horas_contratadas_para(14) == 80
+    assert horas_contratadas_para(7) == 40
+    assert horas_contratadas_para(14) in opciones_horas_contratadas(14)

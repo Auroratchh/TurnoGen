@@ -26,6 +26,30 @@ def parsear_dias(texto: str | None, dias_periodo: int) -> frozenset[int]:
     return frozenset(dia - 1 for dia in dias)
 
 
+def dias_desde_seleccion(seleccion: object, dias_periodo: int) -> frozenset[int]:
+    if seleccion is None:
+        return frozenset()
+    if isinstance(seleccion, str):
+        return parsear_dias(seleccion, dias_periodo)
+    try:
+        valores = list(seleccion)
+    except TypeError:
+        return parsear_dias(str(seleccion), dias_periodo)
+    numeros = {_a_entero(str(valor).strip()) for valor in valores if str(valor).strip()}
+    fuera = sorted(dia for dia in numeros if not 1 <= dia <= dias_periodo)
+    if fuera:
+        raise ValueError(f"Días fuera del periodo (1 a {dias_periodo}): {fuera}")
+    return frozenset(dia - 1 for dia in numeros)
+
+
+def dias_a_seleccion(dias: frozenset[int]) -> list[str]:
+    return [str(dia + 1) for dia in sorted(dias)]
+
+
+def opciones_dias(dias_periodo: int) -> list[str]:
+    return [str(dia) for dia in range(1, dias_periodo + 1)]
+
+
 def formatear_dias(dias: frozenset[int]) -> str:
     if not dias:
         return ""

@@ -2,17 +2,22 @@ from __future__ import annotations
 
 import numpy as np
 
-from turnogen.config import DIAS_PREDETERMINADOS, LIMITE_HORAS_EXTRA_PREDETERMINADO
+from turnogen.config import DIAS_PREDETERMINADOS, HORAS_POR_TURNO, LIMITE_HORAS_EXTRA_PREDETERMINADO
 from turnogen.dominio import Categoria, Enfermero, Problema, Servicio, Turno
 
 NUMERO_ENFERMEROS_EJEMPLO = 16
 NUMERO_ESPECIALISTAS_EJEMPLO = 5
-HORAS_CONTRATADAS_EJEMPLO = 80.0
+TURNOS_POR_SEMANA_EJEMPLO = 5
 
 SERVICIOS_EJEMPLO: tuple[Servicio, ...] = (
     Servicio(nombre="Urgencias", minimo_personal=(2, 2, 1), minimo_especialistas=(1, 1, 1)),
     Servicio(nombre="Hospitalización", minimo_personal=(2, 1, 1), minimo_especialistas=(0, 0, 0)),
 )
+
+
+def horas_contratadas_para(dias: int) -> float:
+    turnos = max(1, round(dias * TURNOS_POR_SEMANA_EJEMPLO / 7))
+    return turnos * HORAS_POR_TURNO
 
 
 def generar_enfermeros_ejemplo(
@@ -21,6 +26,7 @@ def generar_enfermeros_ejemplo(
     semilla: int = 7,
 ) -> tuple[Enfermero, ...]:
     generador = np.random.default_rng(semilla)
+    horas_contratadas = horas_contratadas_para(dias)
     enfermeros = []
     for indice in range(cantidad):
         es_especialista = indice < NUMERO_ESPECIALISTAS_EJEMPLO
@@ -33,7 +39,7 @@ def generar_enfermeros_ejemplo(
             Enfermero(
                 identificador=f"ENF-{indice + 1:02d}",
                 categoria=Categoria.ESPECIALISTA if es_especialista else Categoria.GENERAL,
-                horas_contratadas=HORAS_CONTRATADAS_EJEMPLO,
+                horas_contratadas=horas_contratadas,
                 dias_no_disponibles=no_disponibles,
                 dias_descanso_solicitados=descansos,
                 turno_preferido=turno_preferido,

@@ -11,6 +11,8 @@ from turnogen.datos import (
     SERVICIOS_EJEMPLO,
     enfermeros_a_tabla,
     generar_enfermeros_ejemplo,
+    opciones_dias,
+    opciones_horas_contratadas,
     servicios_a_tabla,
     tabla_a_enfermeros,
     tabla_a_servicios,
@@ -143,8 +145,9 @@ def _barra_lateral() -> Configuracion:
 def _capturar_datos(configuracion: Configuracion) -> Problema | None:
     st.subheader("Enfermeros")
     st.caption(
-        "Los días se escriben separados por comas y los periodos con guion, por ejemplo: 3, 7-9. "
-        "El turno preferido se usa como preferencia de turno a laborar."
+        "Haz doble clic en una celda para elegir su valor. En los días puedes seleccionar varios. "
+        "El turno preferido se usa como preferencia de turno a laborar. "
+        "Si cambias los días del periodo, presiona «Cargar datos de ejemplo» o ajusta las horas y los días de cada enfermero."
     )
     if st.button("Cargar datos de ejemplo"):
         _cargar_ejemplo(configuracion.dias)
@@ -159,9 +162,19 @@ def _capturar_datos(configuracion: Configuracion) -> Problema | None:
         column_config={
             COLUMNA_ID: st.column_config.TextColumn(required=True),
             COLUMNA_CATEGORIA: st.column_config.SelectboxColumn(options=OPCIONES_CATEGORIA, required=True),
-            COLUMNA_HORAS: st.column_config.NumberColumn(min_value=8.0, step=8.0, required=True),
-            COLUMNA_NO_DISPONIBLES: st.column_config.TextColumn(),
-            COLUMNA_DESCANSOS: st.column_config.TextColumn(),
+            COLUMNA_HORAS: st.column_config.SelectboxColumn(
+                options=opciones_horas_contratadas(configuracion.dias),
+                required=True,
+                help="Horas que debe trabajar en todo el periodo. Cada turno dura 8 horas.",
+            ),
+            COLUMNA_NO_DISPONIBLES: st.column_config.MultiselectColumn(
+                options=opciones_dias(configuracion.dias),
+                help="Días de vacaciones o incapacidad. No se le asignará turno.",
+            ),
+            COLUMNA_DESCANSOS: st.column_config.MultiselectColumn(
+                options=opciones_dias(configuracion.dias),
+                help="Días en que el enfermero prefiere descansar.",
+            ),
             COLUMNA_TURNO_PREFERIDO: st.column_config.SelectboxColumn(options=OPCIONES_TURNO_PREFERIDO, required=True),
         },
     )

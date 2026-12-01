@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from turnogen.datos.parseo import formatear_dias, parsear_dias
+from turnogen.config import HORAS_POR_TURNO
+from turnogen.datos.parseo import dias_a_seleccion, dias_desde_seleccion
 from turnogen.dominio import TURNOS_LABORALES, Categoria, Enfermero, Servicio, Turno
 
 COLUMNA_ID = "Identificador"
@@ -33,15 +34,19 @@ class ResultadoConversion:
         return not self.errores
 
 
+def opciones_horas_contratadas(dias: int) -> list[int]:
+    return [int(HORAS_POR_TURNO) * turnos for turnos in range(1, dias + 1)]
+
+
 def enfermeros_a_tabla(enfermeros: tuple[Enfermero, ...]) -> pd.DataFrame:
     return pd.DataFrame(
         [
             {
                 COLUMNA_ID: enfermero.identificador,
                 COLUMNA_CATEGORIA: enfermero.categoria.value,
-                COLUMNA_HORAS: enfermero.horas_contratadas,
-                COLUMNA_NO_DISPONIBLES: formatear_dias(enfermero.dias_no_disponibles),
-                COLUMNA_DESCANSOS: formatear_dias(enfermero.dias_descanso_solicitados),
+                COLUMNA_HORAS: int(enfermero.horas_contratadas),
+                COLUMNA_NO_DISPONIBLES: dias_a_seleccion(enfermero.dias_no_disponibles),
+                COLUMNA_DESCANSOS: dias_a_seleccion(enfermero.dias_descanso_solicitados),
                 COLUMNA_TURNO_PREFERIDO: SIN_PREFERENCIA if enfermero.turno_preferido is None else enfermero.turno_preferido.nombre_visible,
             }
             for enfermero in enfermeros
@@ -62,8 +67,8 @@ def tabla_a_enfermeros(tabla: pd.DataFrame, dias: int) -> ResultadoConversion:
                     identificador=identificador,
                     categoria=Categoria(_texto(fila.get(COLUMNA_CATEGORIA)) or Categoria.GENERAL.value),
                     horas_contratadas=float(fila.get(COLUMNA_HORAS) or 0),
-                    dias_no_disponibles=parsear_dias(fila.get(COLUMNA_NO_DISPONIBLES), dias),
-                    dias_descanso_solicitados=parsear_dias(fila.get(COLUMNA_DESCANSOS), dias),
+                    dias_no_disponibles=dias_desde_seleccion(fila.get(COLUMNA_NO_DISPONIBLES), dias),
+                    dias_descanso_solicitados=dias_desde_seleccion(fila.get(COLUMNA_DESCANSOS), dias),
                     turno_preferido=_turno_preferido(fila.get(COLUMNA_TURNO_PREFERIDO)),
                 )
             )

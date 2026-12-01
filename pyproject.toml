@@ -4,15 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "turnogen"
-version = "0.1.0"
+version = "1.0.0"
 description = "Generación y optimización de roles de turnos de enfermería mediante algoritmos genéticos"
-readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",
     "pandas>=2.1",
     "plotly>=5.18",
-    "streamlit>=1.40",
+    "streamlit>=1.60",
     "jinja2>=3.1",
 ]
 
