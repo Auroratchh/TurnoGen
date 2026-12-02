@@ -49,7 +49,6 @@ class Configuracion:
     escenario: Escenario
     enfermeros_retirados: int
     personal_adicional: int
-    parametros: ParametrosAG | None
     ejecutar: bool
 
 
@@ -73,18 +72,23 @@ def main() -> None:
     _inicializar_estado()
 
     configuracion = _barra_lateral()
-    pestana_datos, pestana_resultados = st.tabs(["Datos de entrada", "Resultados"])
+    pestana_datos, pestana_configuracion, pestana_resultados = st.tabs(
+        ["Datos de entrada", "Configuración del algoritmo", "Resultados"]
+    )
 
     with pestana_datos:
         problema = _capturar_datos(configuracion)
 
+    with pestana_configuracion:
+        parametros = _configurar_algoritmo()
+
     if configuracion.ejecutar:
         if problema is None:
             st.sidebar.error("Corrige los datos de entrada antes de ejecutar.")
-        elif configuracion.parametros is None:
-            st.sidebar.error("Corrige los parámetros del algoritmo genético antes de ejecutar.")
+        elif parametros is None:
+            st.sidebar.error("Corrige la configuración del algoritmo antes de ejecutar.")
         else:
-            _ejecutar(problema, configuracion, configuracion.parametros)
+            _ejecutar(problema, configuracion, parametros)
 
     with pestana_resultados:
         _mostrar_resultados()
@@ -103,7 +107,7 @@ def _cargar_ejemplo(dias: int) -> None:
 
 def _barra_lateral() -> Configuracion:
     with st.sidebar:
-        st.header("Configuración")
+        st.header("Escenario")
         dias = int(st.number_input("Días del periodo", min_value=1, max_value=31, value=DIAS_PREDETERMINADOS, step=1))
         limite = float(
             st.number_input(
@@ -131,36 +135,6 @@ def _barra_lateral() -> Configuracion:
                 )
             )
 
-        with st.expander("Parámetros del algoritmo genético"):
-            predeterminados = ParametrosAG()
-            valores = dict(
-                tamano_poblacion_inicial=int(
-                    st.number_input("Población inicial", 2, 500, predeterminados.tamano_poblacion_inicial, 10)
-                ),
-                tamano_poblacion_maxima=int(
-                    st.number_input(
-                        "Población máxima",
-                        2,
-                        1000,
-                        predeterminados.tamano_poblacion_maxima,
-                        10,
-                        help="Después de cruzar y mutar, la población se poda hasta este tamaño conservando a los mejores.",
-                    )
-                ),
-                generaciones=int(st.number_input("Generaciones", 1, 3000, predeterminados.generaciones, 50)),
-                probabilidad_cruza=float(st.slider("Probabilidad de cruza", 0.0, 1.0, predeterminados.probabilidad_cruza, 0.05)),
-                probabilidad_mutacion=float(
-                    st.slider("Probabilidad de mutación", 0.0, 0.2, predeterminados.probabilidad_mutacion, 0.005, format="%.3f")
-                ),
-                tamano_torneo=int(st.number_input("Tamaño del torneo", 2, 10, predeterminados.tamano_torneo, 1)),
-                semilla=int(st.number_input("Semilla", 0, 100000, predeterminados.semilla or 0, 1)),
-            )
-            try:
-                parametros: ParametrosAG | None = ParametrosAG(**valores)
-            except ValueError as error:
-                st.error(str(error))
-                parametros = None
-
         ejecutar = st.button("Generar roles", type="primary", width="stretch")
 
     return Configuracion(
@@ -169,9 +143,121 @@ def _barra_lateral() -> Configuracion:
         escenario=escenario,
         enfermeros_retirados=retirados,
         personal_adicional=adicional,
-        parametros=parametros,
         ejecutar=ejecutar,
     )
+
+
+def _configurar_algoritmo() -> ParametrosAG | None:
+    st.subheader("Parámetros del algoritmo genético")
+    st.caption("Estos valores controlan cómo busca el algoritmo. Los valores predeterminados funcionan bien para la mayoría de los casos.")
+    predeterminados = ParametrosAG()
+    poblacion, operadores = st.columns(2)
+
+    with poblacion:
+        st.markdown("**Población y generaciones**")
+        tamano_inicial = int(
+            st.number_input(
+                "Población inicial",
+                2,
+                500,
+                predeterminados.tamano_poblacion_inicial,
+                10,
+                help="Número de roles aleatorios con los que inicia el algoritmo.",
+            )
+        )
+        tamano_maximo = int(
+            st.number_input(
+                "Población máxima",
+                2,
+                1000,
+                predeterminados.tamano_poblacion_maxima,
+                10,
+                help="Después de cruzar y mutar, la población se poda hasta este tamaño conservando a los mejores.",
+            )
+        )
+        generaciones = int(
+            st.number_input(
+                "Generaciones",
+                1,
+                3000,
+                predeterminados.generaciones,
+                50,
+                help="Número de veces que se repite el ciclo de selección, cruza, mutación y poda.",
+            )
+        )
+
+    with operadores:
+        st.markdown("**Operadores genéticos**")
+        probabilidad_cruza = float(
+            st.slider(
+                "Probabilidad de cruza",
+                0.0,
+                1.0,
+                predeterminados.probabilidad_cruza,
+                0.05,
+                help="Probabilidad de que dos padres se mezclen para crear hijos.",
+            )
+        )
+        probabilidad_mutacion = float(
+            st.slider(
+                "Probabilidad de mutación",
+                0.0,
+                0.2,
+                predeterminados.probabilidad_mutacion,
+                0.005,
+                format="%.3f",
+                help="Probabilidad de que cada gen cambie al azar.",
+            )
+        )
+        tamano_torneo = int(
+            st.number_input(
+                "Tamaño del torneo",
+                2,
+                10,
+                predeterminados.tamano_torneo,
+                1,
+                help="Cuántos roles compiten para ser elegidos como padre.",
+            )
+        )
+        semilla = int(
+            st.number_input(
+                "Semilla",
+                0,
+                100000,
+                predeterminados.semilla or 0,
+                1,
+                help="Con la misma semilla y los mismos datos, el resultado siempre es el mismo.",
+            )
+        )
+
+    st.markdown("**Estrategias utilizadas**")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {"Etapa": "Inicialización", "Estrategia": "Roles aleatorios reparados para cumplir las reglas laborales"},
+                {"Etapa": "Generación de parejas", "Estrategia": "Selección por torneo"},
+                {"Etapa": "Cruza", "Estrategia": "Cruza uniforme por asignación enfermero-día"},
+                {"Etapa": "Mutación", "Estrategia": "Mutación gaussiana de los genes reales"},
+                {"Etapa": "Poda", "Estrategia": "Eliminar repetidos y conservar a los mejores hasta la población máxima"},
+            ]
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+
+    try:
+        return ParametrosAG(
+            tamano_poblacion_inicial=tamano_inicial,
+            tamano_poblacion_maxima=tamano_maximo,
+            generaciones=generaciones,
+            probabilidad_cruza=probabilidad_cruza,
+            probabilidad_mutacion=probabilidad_mutacion,
+            tamano_torneo=tamano_torneo,
+            semilla=semilla,
+        )
+    except ValueError as error:
+        st.error(str(error))
+        return None
 
 
 def _capturar_datos(configuracion: Configuracion) -> Problema | None:
